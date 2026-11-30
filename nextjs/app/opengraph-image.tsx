@@ -40,7 +40,7 @@ export default async function Image() {
           <div style={{ display: "flex", borderTop: `2px dashed ${INK}`, margin: "20px 0", opacity: 0.5 }} />
           {rows.map((r) => (
             <div key={r.label} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-              <span>{r.label.replace("Vetted artists & engineers", "Vetted talent")}</span>
+              <span>{r.label}</span>
               <span>{r.value}</span>
             </div>
           ))}

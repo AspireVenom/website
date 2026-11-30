@@ -48,7 +48,7 @@ export default function Home() {
           <div className="topbar-right">
           <nav aria-label="Primary">
             <ul className="topnav">
-              <li><a href="#work">Work</a></li>
+              <li className="nav-work"><a href="#work">Work</a></li>
               <li className="nav-hide-sm"><a href="#cases">Case studies</a></li>
               <li className="nav-hide-sm"><a href={blogHref}>Blog</a></li>
               <li><a className="nav-resume" href={links.resume}>Resume ↓</a></li>
@@ -80,7 +80,7 @@ export default function Home() {
                 <MailIcon /> Email me
               </a>
               <a className="btn" href={links.resume}>
-                <DownloadIcon /> Resume (PDF)
+                <DownloadIcon /> Resume<span className="hide-xs">&nbsp;(PDF)</span>
               </a>
               <a className="btn" href={links.linkedin} target="_blank" rel="noreferrer">
                 <LinkedInIcon /> LinkedIn
@@ -276,7 +276,7 @@ export default function Home() {
             <span>© {new Date().getFullYear()} {profile.name} · {profile.location}</span>
             <nav aria-label="Footer">
               <a href={blogHref}>Blog</a>
-              <span>Tip: this page prints as a resume (⌘P)</span>
+              <span className="print-tip">Tip: this page prints as a resume (⌘P)</span>
               <SnakeTrigger />
             </nav>
           </div>

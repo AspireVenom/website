@@ -89,7 +89,7 @@ export const profile = {
     items: [
       { label: "Processed on platform", value: "$9.7M+", source: "public:jamjuice.com" },
       { label: "Bookings", value: "24,000+", source: "public:jamjuice.com" },
-      { label: "Vetted artists & engineers", value: "1,000+", source: "public:jamjuice.com" },
+      { label: "Vetted talent", value: "1,000+", note: "artists & engineers", source: "public:jamjuice.com" },
       { label: "Merged pull requests", value: "180+", source: "resume:jamjuice#2" },
       {
         label: "Payment-core code I wrote",

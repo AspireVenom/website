@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 /**
  * A simplified, generic illustration of the payout-ledger pattern: explicit
@@ -39,6 +39,32 @@ const POS: Record<S, { x: number; y: number }> = {
   failed: { x: 330, y: 310 },
   canceled: { x: 480, y: 310 },
 };
+
+/** Portrait layout for phones: the happy path runs down the left, exits on the right. */
+const POS_TALL: Record<S, { x: number; y: number }> = {
+  pending: { x: 88, y: 30 },
+  submitting: { x: 88, y: 130 },
+  processing: { x: 88, y: 240 },
+  paid: { x: 88, y: 350 },
+  refunded: { x: 88, y: 450 },
+  needs_review: { x: 248, y: 130 },
+  failed: { x: 248, y: 240 },
+  canceled: { x: 248, y: 350 },
+};
+
+type Layout = "wide" | "tall";
+const narrowQuery = "(max-width: 640px)";
+function useLayout(): Layout {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = matchMedia(narrowQuery);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => (matchMedia(narrowQuery).matches ? "tall" : "wide"),
+    () => "wide",
+  );
+}
 
 const W = 144;
 const H = 36;
@@ -110,14 +136,22 @@ const VERDICT: Record<Verdict, { mark: string; label: string }> = {
   noop: { mark: "=", label: "no-op" },
 };
 
-function edgePath(a: S, b: S) {
-  const p = POS[a];
-  const q = POS[b];
-  if (a === "submitting" && b === "paid") {
+function edgePath(a: S, b: S, pos: Record<S, { x: number; y: number }>, layout: Layout) {
+  const p = pos[a];
+  const q = pos[b];
+  if (layout === "tall" && a === "submitting" && b === "paid") {
+    // arc down the left margin, around processing
+    return `M ${p.x - W / 2} ${p.y} C ${p.x - W / 2 - 40} ${p.y + 60}, ${q.x - W / 2 - 40} ${q.y - 60}, ${q.x - W / 2} ${q.y}`;
+  }
+  if (layout === "tall" && a === "failed" && b === "processing") {
+    // dip under the processing → failed arrow so the two don't overlap
+    return `M ${p.x - W / 2 + 12} ${p.y + H / 2} C ${p.x - 40} ${p.y + 46}, ${q.x + 40} ${q.y + 46}, ${q.x + W / 2 - 12} ${q.y + H / 2}`;
+  }
+  if (layout === "wide" && a === "submitting" && b === "paid") {
     // arc over processing
     return `M ${p.x + W / 2 - 10} ${p.y - H / 2} C ${p.x + 120} ${p.y - 95}, ${q.x - 120} ${q.y - 95}, ${q.x - W / 2 + 10} ${q.y - H / 2}`;
   }
-  if (a === "failed" && b === "processing") {
+  if (layout === "wide" && a === "failed" && b === "processing") {
     return `M ${p.x - 20} ${p.y - H / 2} C ${p.x - 30} ${p.y - 70}, ${q.x - 60} ${q.y + 50}, ${q.x - 30} ${q.y + H / 2}`;
   }
   // clip to box edges: pick exit/entry side by dominant direction
@@ -141,6 +175,8 @@ function edgePath(a: S, b: S) {
 const EDGES: [S, S][] = (Object.keys(FORWARD) as S[]).flatMap((a) => FORWARD[a].map((b) => [a, b] as [S, S]));
 
 export default function PayoutStateMachine() {
+  const layout = useLayout();
+  const pos = layout === "tall" ? POS_TALL : POS;
   const [selected, setSelected] = useState<S | null>(null);
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [stepIdx, setStepIdx] = useState(-1);
@@ -215,7 +251,7 @@ export default function PayoutStateMachine() {
       </div>
 
       <div className="psm-canvas">
-        <svg viewBox="0 0 820 350" role="group" aria-label="Payout states and allowed transitions">
+        <svg viewBox={layout === "tall" ? "-30 0 366 490" : "0 0 820 350"} data-layout={layout} role="group" aria-label="Payout states and allowed transitions">
           <defs>
             <marker id="psm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0 L10,5 L0,10 z" fill="context-stroke" />
@@ -223,21 +259,21 @@ export default function PayoutStateMachine() {
           </defs>
 
           {EDGES.map(([a, b]) => (
-            <path key={`${a}-${b}`} d={edgePath(a, b)} className={`psm-edge is-${edgeState(a, b)}`} markerEnd="url(#psm-arrow)" />
+            <path key={`${a}-${b}`} d={edgePath(a, b, pos, layout)} className={`psm-edge is-${edgeState(a, b)}`} markerEnd="url(#psm-arrow)" />
           ))}
           {/* escape hatch, drawn dashed */}
           <path
-            d={edgePath("failed", "processing")}
+            d={edgePath("failed", "processing", pos, layout)}
             className={`psm-edge psm-hatch is-${active?.from === "failed" && active.to === "processing" ? "active" : selected === "failed" ? "legal" : selected ? "dim" : "idle"}`}
             markerEnd="url(#psm-arrow)"
           />
           {/* rejected attempt, drawn only while active */}
           {active?.verdict === "rejected" && active.from !== active.to ? (
-            <path d={edgePath(active.from, active.to)} className="psm-edge is-rejected" />
+            <path d={edgePath(active.from, active.to, pos, layout)} className="psm-edge is-rejected" />
           ) : null}
 
-          {(Object.keys(POS) as S[]).map((s) => {
-            const { x, y } = POS[s];
+          {(Object.keys(pos) as S[]).map((s) => {
+            const { x, y } = pos[s];
             const st = nodeState(s);
             return (
               <g
