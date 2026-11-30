@@ -3,6 +3,7 @@ import Receipt from "./components/home/Receipt";
 import CopyEmailButton from "./components/home/CopyEmailButton";
 import SnakeTrigger from "./components/home/SnakeTrigger";
 import ThemeToggle from "./components/home/ThemeToggle";
+import PayoutStateMachine from "./components/home/PayoutStateMachine";
 import { DownloadIcon, GitHubIcon, LinkedInIcon, MailIcon } from "./components/home/icons";
 
 const { links } = profile;
@@ -185,6 +186,7 @@ export default function Home() {
                       <dt className="mono-label">Result</dt>
                       <dd className="case-result">{c.result}</dd>
                     </dl>
+                    {c.id === "payout-ledger" ? <PayoutStateMachine /> : null}
                     <Chips items={c.stack} />
                   </div>
                 </details>
