@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const url = new URL(req.url);
   const host = req.headers.get("host") || url.host;
   const isBlogSubdomain = host.startsWith("blog.");
